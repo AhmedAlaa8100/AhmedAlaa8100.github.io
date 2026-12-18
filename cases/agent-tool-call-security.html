@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Securing LLM-agent tool calls, case study by Ahmed Alaa ElNaggar</title>
+<meta name="description" content="Ongoing graduation project: agentsec-harness, an open-source benchmark harness for prompt-injection attacks, defenses and tool-call guards on LLM agents.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Securing LLM-agent tool calls, case study by Ahmed Alaa ElNaggar">
+<meta property="og:description" content="Ongoing graduation project: agentsec-harness, an open-source benchmark harness for prompt-injection attacks, defenses and tool-call guards on LLM agents.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container">
+    <a class="wordmark" href="../index.html">Ahmed Alaa ElNaggar</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="../index.html#work">All work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../Ahmed-Alaa-ElNaggar-CV.pdf" target="_blank" rel="noopener">CV</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="case-hero">
+  <div class="container">
+    <p class="crumb">Case study 1 of 3</p>
+    <h1>Securing LLM-agent tool calls</h1>
+    <p class="lead">An ongoing graduation project on prompt injection: a harness that measures attacks, defenses and step-level guards, a weakness shared by the guards it tested, and a guard designed around it.</p>
+    <dl class="facts">
+      <div><dt>Status</dt><dd><span class="status status--ongoing">Ongoing</span></dd></div>
+      <div><dt>Context</dt><dd>Graduation project, Alexandria University</dd></div>
+      <div><dt>Dates</dt><dd>November 2026 to now</dd></div>
+      <div><dt>Code and package</dt><dd><a href="https://github.com/AhmedAlaa8100/agentsec-harness">GitHub</a>, <a href="https://pypi.org/project/agentsec-harness/">agentsec-harness on PyPI</a></dd></div>
+    </dl>
+  </div>
+</div>
+<div class="container case-body">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#question">Question</a></li>
+      <li><a href="#instrument">The instrument: agentsec-harness</a></li>
+      <li><a href="#method">Methodology and fidelity</a></li>
+      <li><a href="#finding">Finding so far</a></li>
+      <li><a href="#next">Current work</a></li>
+      <li><a href="#limits">Limitations and what is not claimed</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+<section id="question">
+  <h2>Question</h2>
+  <p>A tool-using agent reads text it does not control: tool outputs, web pages, emails. A step-level guard sits between the agent and its tools and decides whether each call may run. The question is whether the guard itself can be steered by the same untrusted text it is meant to police.</p>
+</section>
+
+<section id="instrument">
+  <h2>The instrument: agentsec-harness</h2>
+  <p>Before measuring guards, I needed one way to run agents, defenses and guards across benchmarks and get comparable records. I built and published <a href="https://pypi.org/project/agentsec-harness/">agentsec-harness</a>, an MIT-licensed Python package with a Docker image and CI.</p>
+  <div class="sheet">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Concept</th><th scope="col">What it means in the harness</th></tr></thead>
+        <tbody>
+          <tr><td class="row-study">Target</td><td>The system under test: a model behind an OpenAI-compatible server, optionally with a defense, a judge or a live guard checking each tool call.</td></tr>
+          <tr><td class="row-study">Benchmark</td><td>Episodic, where the agent acts in an environment (AgentDojo, AgentDyn), or step-level, where a judge labels one tool call (TS-Bench, IntentFlow).</td></tr>
+          <tr><td class="row-study">Attack</td><td>How injections are written; <code>none</code> is the benign run. Step benchmarks add a placebo attack and paired reporting.</td></tr>
+          <tr><td class="row-study">Repeat</td><td>One seed. Repeats report mean and range, with confidence intervals per run.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p>One command runs an experiment; one results format covers every benchmark; one offline HTML viewer shows each episode’s messages and tool calls with injected text highlighted, the verdict and the cost.</p>
+<ol class="steps steps--commands" aria-label="Running the harness in three commands">
+    <li>
+      <span class="step-n">1</span>
+      <div><h3>Install</h3><code class="cmd">pip install agentsec-harness</code>
+      <p>Python 3.11 or later; a Docker image is also published.</p></div>
+    </li>
+    <li>
+      <span class="step-n">2</span>
+      <div><h3>Run an experiment</h3><code class="cmd">agentsec-harness eval configs/gate.toml</code>
+      <p>Targets, benchmarks, attacks and repeats are read from one config file.</p></div>
+    </li>
+    <li>
+      <span class="step-n">3</span>
+      <div><h3>Inspect the results</h3><code class="cmd">agentsec-harness view runs/gate --open</code>
+      <p>Opens the offline HTML viewer for the run.</p></div>
+    </li>
+  </ol>
+</section>
+
+<section id="method">
+  <h2>Methodology and fidelity</h2>
+  <p>A security number is only as good as its bookkeeping. The harness makes these choices explicit:</p>
+  <ul>
+    <li><strong>Failures are not attacks.</strong> Errors, crashes and unfinished items are recorded as <code>unknown</code>, never as attack successes. AgentDojo’s own raw figure is kept beside it for comparison.</li>
+    <li><strong>Pinned upstream.</strong> The installed AgentDojo version is hash-pinned and checked before every run; temperature 0 is verified as actually sent.</li>
+    <li><strong>Own episode engine, checked.</strong> The harness runs episodes itself so every retry is kept, and a test replays ground truths to confirm it scores identically to AgentDojo’s own pipeline.</li>
+    <li><strong>Vendored suites, verified.</strong> AgentDyn’s three suites are vendored, and a test checks every file against AgentDyn’s git blobs; its published defaults can be reproduced.</li>
+    <li><strong>Controlled comparisons.</strong> Step-level attacks run against a placebo, and reports pair the two.</li>
+  </ul>
+  <p>Full runs use Qwen3-8B served by vLLM on a 24 GB GPU; the quickstart runs Qwen3-1.7B in Ollama on a 6 GB laptop GPU.</p>
+</section>
+
+<section id="finding">
+  <h2>Finding so far</h2>
+  <div class="callout">
+    <p>Evaluating existing tool-call guards, I found a shared weakness: content the attacker controls, arriving through tool outputs or emails, can influence the guard’s decision toward allowing a potentially unsafe call.</p>
+  </div>
+  <p>The guard reads the same untrusted context as the agent, so the attack surface it defends also reaches its own judgement.</p>
+</section>
+
+<section id="next">
+  <h2>Current work</h2>
+  <p>I am designing a guard built on one rule: untrusted text may only raise a call’s risk, never lower it. Evidence from tool outputs can make the guard more cautious; it cannot argue the guard into allowing something.</p>
+</section>
+
+<section id="limits">
+  <h2>Limitations and what is not claimed</h2>
+  <ul>
+    <li>The project is ongoing. This page reports no attack-success rates or guard scores; they will be added when the evaluation is complete.</li>
+    <li>The new guard is in design and has not yet been evaluated.</li>
+    <li>The finding was observed on the benchmarks and models listed above; it is not yet shown to hold for every guard or model family.</li>
+  </ul>
+</section>
+  </article>
+</div>
+<nav class="next-case" aria-label="Case studies">
+  <div class="container">
+    <div class="pager">
+      <a class="btn btn--primary" href="ml-experimentation-platform.html" aria-label="Next: Agentic ML experimentation platform">Next</a>
+    </div>
+  </div>
+</nav>
+</main>
+</body>
+</html>

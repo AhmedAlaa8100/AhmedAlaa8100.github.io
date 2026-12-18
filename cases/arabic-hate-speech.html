@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arabic hate-speech detection, case study by Ahmed Alaa ElNaggar</title>
+<meta name="description" content="Fine-tuning MARBERT for Arabic hate-speech detection: diagnosing class imbalance, rebalancing a 50,000-post dataset, and comparing cross-entropy, weighted and focal losses.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Arabic hate-speech detection, case study by Ahmed Alaa ElNaggar">
+<meta property="og:description" content="Fine-tuning MARBERT for Arabic hate-speech detection: diagnosing class imbalance, rebalancing a 50,000-post dataset, and comparing cross-entropy, weighted and focal losses.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container">
+    <a class="wordmark" href="../index.html">Ahmed Alaa ElNaggar</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="../index.html#work">All work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../Ahmed-Alaa-ElNaggar-CV.pdf" target="_blank" rel="noopener">CV</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="case-hero">
+  <div class="container">
+    <p class="crumb">Case study 3 of 3</p>
+    <h1>Arabic hate-speech detection</h1>
+    <p class="lead">Fine-tuned MARBERT, AraBERT and XLM-RoBERTa in PyTorch on a 50K-post Arabic social-media dataset; MARBERT performed best at 87% accuracy. Class imbalance (3.6% hateful posts) held hate-speech recall at 9%; rebalancing to 33% hateful reached 0.82 hate-speech F1, and plain cross-entropy beat focal and weighted losses.</p>
+    <dl class="facts">
+      <div><dt>Status</dt><dd><span class="status">Completed</span></dd></div>
+      <div><dt>Context</dt><dd>Deep learning training, Alexandria University</dd></div>
+      <div><dt>Dates</dt><dd>July to September 2025</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/AhmedAlaa8100/arabic_hate_speech_detection">GitHub</a></dd></div>
+    </dl>
+  </div>
+</div>
+<div class="container case-body">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#task">Task and data</a></li>
+      <li><a href="#model">Model and training</a></li>
+      <li><a href="#diagnosis">Diagnosis: why recall was 9%</a></li>
+      <li><a href="#experiments">Experiments</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#limits">Limitations</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+<section id="task">
+  <h2>Task and data</h2>
+  <p>Binary classification, hate speech or not, on Arabic social-media posts from a multi-source superset that is primarily Twitter (<code>manueltonneau/arabic-hate-speech-superset</code> on Hugging Face). After cleaning, I worked with a 50,000-post sample split 70/15/15 into 35,000 training, 7,500 validation and 7,500 test posts.</p>
+</section>
+
+<section id="model">
+  <h2>Model and training</h2>
+  <p>I compared MARBERT, AraBERT and XLM-RoBERTa; MARBERT, pretrained on Arabic social-media text, performed best, and all the logged runs below use it (<code>UBC-NLP/MARBERT</code>, 163 million parameters, all fine-tuned).</p>
+  <ul>
+    <li><strong>Head:</strong> the pooled <code>[CLS]</code> output, dropout 0.1, and a linear layer with Xavier initialization.</li>
+    <li><strong>Optimization:</strong> AdamW at learning rate 1e-5 after a sweep from 1e-7 to 5e-4, batch size 12, 5 epochs, linear warmup and decay, weight decay 0.01.</li>
+    <li><strong>Engineering:</strong> PyTorch with Hugging Face Transformers, mixed precision on CUDA, sequences of 128 tokens, fixed seed 42.</li>
+  </ul>
+</section>
+
+<section id="diagnosis">
+  <h2>Diagnosis: why recall was 9%</h2>
+  <div class="callout">
+    <p>On the natural class balance, only 1,265 of 35,000 training posts (3.6%) were hateful. The first models recalled only 9% of hate-speech posts while their overall scores looked excellent.</p>
+  </div>
+  <p>On that split, the weighted F1 reached 0.94 to 0.95 because the score is dominated by the majority class. Accuracy and weighted averages were the wrong headline metrics, so I judged each fix by hate-speech recall and F1 from the per-class report. The repository’s logs keep only the weighted scores, so the comparison tables below use those, and the per-class figures appear under Results.</p>
+</section>
+
+<section id="experiments">
+  <h2>Experiments</h2>
+  <h3>Rebalancing the data</h3>
+  <p>I kept every hateful post and undersampled the rest to 50,000 posts, which raised the hateful share of the training set to 33%. A weighted random sampler also oversampled the minority class within each epoch.</p>
+  <figure class="sheet">
+    <div class="sheet-head"><h3>Training set, before and after</h3><p>35,000 posts</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Split</th><th scope="col" class="num">Not hate</th><th scope="col" class="num">Hate</th><th scope="col" class="num">Hate share</th></tr></thead>
+        <tbody>
+          <tr><td>Natural balance</td><td class="num">33,735</td><td class="num">1,265</td><td class="num base">3.6%</td></tr>
+          <tr><td>Rebalanced</td><td class="num">23,411</td><td class="num">11,589</td><td class="num"><strong>33.1%</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </figure>
+  <h3>Comparing losses</h3>
+  <p>On the rebalanced data I trained the same model with standard cross-entropy, inverse-frequency weighted cross-entropy and focal loss (gamma 2), then evaluated each one’s best checkpoint on the test set.</p>
+  <figure class="sheet">
+    <div class="sheet-head"><h3>Loss comparison</h3><p>Test set, 7,500 posts</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Loss</th><th scope="col" class="num">Accuracy</th><th scope="col" class="num opt">Weighted precision</th><th scope="col" class="num">Weighted F1</th></tr></thead>
+        <tbody>
+          <tr><td>Standard cross-entropy</td><td class="num">0.870</td><td class="num opt">0.878</td><td class="num"><strong>0.872</strong></td></tr>
+          <tr><td>Weighted cross-entropy</td><td class="num">0.865</td><td class="num opt">0.869</td><td class="num">0.866</td></tr>
+          <tr><td>Focal loss</td><td class="num">0.863</td><td class="num opt">0.869</td><td class="num">0.864</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption class="sheet-note">MARBERT, decision threshold 0.3, from the repository’s evaluation log.</figcaption>
+  </figure>
+  <p>Once the data was rebalanced, plain cross-entropy did slightly better than both imbalance-aware losses: the fix was in the data, and the special losses added nothing on top.</p>
+  <h3>Tuning the threshold</h3>
+  <p>I swept the decision threshold on the focal-loss model. Its weighted F1 rose only from 0.864 at 0.3 to 0.868 at the best threshold, 0.45, still below untuned plain cross-entropy at 0.872: the model was not limited by where the line was drawn.</p>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <figure class="sheet">
+    <div class="sheet-head"><h3>Headline figures</h3><p>Test set</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Figure</th></tr></thead>
+        <tbody>
+          <tr><td>Hateful share of training data, natural and rebalanced</td><td class="num">3.6% to 33.1%</td></tr>
+          <tr><td>Hate-speech recall (per class), natural class balance</td><td class="num base">9%</td></tr>
+          <tr><td>Hate-speech F1 (per class), after rebalancing</td><td class="num"><strong>0.82</strong></td></tr>
+          <tr><td>Accuracy, MARBERT, best of three encoders</td><td class="num">87%</td></tr>
+          <tr><td>Best loss after rebalancing: plain cross-entropy, weighted F1</td><td class="num">0.872</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </figure>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <ul>
+    <li>The rebalanced test set is 33% hateful, far above the 3.6% of the natural split. Precision on real traffic would be lower than these figures suggest.</li>
+    <li>The 9% recall and the later figures were measured on differently balanced test sets, so they show the direction of the fix, not a like-for-like gain.</li>
+    <li>The threshold sweep was scored on the test set, which makes the tuned figure slightly optimistic; a validation-set sweep would be cleaner.</li>
+    <li>Every run used one seed, so variance across seeds is not measured, and the differences between losses are small enough to fall inside it.</li>
+    <li>The data is mostly Twitter, and the superset merges several source datasets with their own definitions of hate speech.</li>
+  </ul>
+</section>
+  </article>
+</div>
+<nav class="next-case" aria-label="Case studies">
+  <div class="container">
+    <div class="pager">
+      <a class="btn" href="ml-experimentation-platform.html" aria-label="Back: Agentic ML experimentation platform">Back</a>
+    </div>
+  </div>
+</nav>
+</main>
+</body>
+</html>

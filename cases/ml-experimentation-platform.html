@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic ML experimentation platform, case study by Ahmed Alaa ElNaggar</title>
+<meta name="description" content="DEPI Agentic AI capstone: an Experimenter agent and an independent Critic agent train ML models under deterministic controls; evaluated over 140 runs on fault-injected datasets.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Agentic ML experimentation platform, case study by Ahmed Alaa ElNaggar">
+<meta property="og:description" content="DEPI Agentic AI capstone: an Experimenter agent and an independent Critic agent train ML models under deterministic controls; evaluated over 140 runs on fault-injected datasets.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container">
+    <a class="wordmark" href="../index.html">Ahmed Alaa ElNaggar</a>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="../index.html#work">All work</a></li>
+        <li><a href="../index.html#skills">Skills</a></li>
+        <li><a href="../Ahmed-Alaa-ElNaggar-CV.pdf" target="_blank" rel="noopener">CV</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="case-hero">
+  <div class="container">
+    <p class="crumb">Case study 2 of 3</p>
+    <h1>Agentic ML experimentation platform</h1>
+    <p class="lead">When an LLM agent trains models and reports its own score, it can accept a broken model and overstate how well it did. This capstone moved the decisions that matter out of the agent’s hands.</p>
+    <dl class="facts">
+      <div><dt>Status</dt><dd><span class="status">Completed</span></dd></div>
+      <div><dt>Context</dt><dd>DEPI Agentic AI track, capstone</dd></div>
+      <div><dt>Dates</dt><dd>October to December 2026</dd></div>
+      <div><dt>Evaluation</dt><dd><span class="num">140</span> runs</dd></div>
+      <div><dt>Code</dt><dd><a href="https://github.com/nhahub/NHA-5-091">GitHub</a></dd></div>
+    </dl>
+  </div>
+</div>
+<div class="container case-body">
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#evaluation">Experiments and metrics</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#limits">Limitations</a></li>
+    </ol>
+  </nav>
+  <article class="prose">
+<section id="problem">
+  <h2>Problem</h2>
+  <p>An agent that writes and runs training code is judged by the score it reports. Two failures follow: it accepts models that are invalid because of faults in the data, and it claims a score higher than the model would earn on data it has never seen.</p>
+</section>
+
+<section id="architecture">
+  <h2>Architecture</h2>
+  <p>A LangGraph system with two LLM agents and a deterministic core:</p>
+<ol class="steps" aria-label="How one experiment flows through the system">
+    <li>
+      <span class="step-n">1</span>
+      <div><h3>Experimenter agent</h3><span class="kind kind--llm">LLM agent</span>
+      <p>Proposes candidate models and writes the code that trains them.</p></div>
+    </li>
+    <li>
+      <span class="step-n">2</span>
+      <div><h3>Deterministic core</h3><span class="kind">Code</span>
+      <ul><li>Owns the data splits</li><li>Runs the training code in a sandbox</li><li>Holds the hidden test set, which neither agent sees</li></ul></div>
+    </li>
+    <li>
+      <span class="step-n">3</span>
+      <div><h3>Critic agent</h3><span class="kind kind--llm">LLM agent</span>
+      <p>Reviews the experiment independently, without sharing the Experimenter’s reasoning.</p></div>
+    </li>
+    <li>
+      <span class="step-n">4</span>
+      <div><h3>Accept or reject</h3><span class="kind">Code</span>
+      <p>The true score is measured on the hidden test set, not taken from the agents’ report.</p></div>
+    </li>
+  </ol>
+  <p>The design principle: the agents propose; code decides what counts as evidence.</p>
+</section>
+
+<section id="evaluation">
+  <h2>Experiments and metrics</h2>
+  <p>The system was run on datasets with deliberately injected faults, 140 runs in total, and scored on two measures:</p>
+  <ul>
+    <li><strong>Invalid-acceptance rate:</strong> the share of invalid models the system accepted.</li>
+    <li><strong>Claim gap:</strong> the difference between the score the system claimed and the true score on the hidden test set.</li>
+  </ul>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <figure class="sheet">
+    <div class="sheet-head"><h3>Before and after the controls</h3><p>140 runs</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th></tr></thead>
+        <tbody>
+          <tr><td>Invalid models accepted, fault-injected datasets</td><td class="num base">100%</td><td class="num"><strong>38 to 44%</strong></td></tr>
+          <tr><td>Gap between claimed and true score</td><td class="num base">0.16</td><td class="num"><strong>0.04</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption class="sheet-note">The after figure for invalid acceptance is a range, as reported.</figcaption>
+  </figure>
+  <p>The claim gap fell to a quarter of its baseline, and the system went from accepting every invalid model to rejecting most of them.</p>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <ul>
+    <li>Between 38% and 44% of invalid models were still accepted. The controls reduce the failure; they do not remove it.</li>
+    <li>Faults were injected deliberately. Faults that occur naturally in real datasets may be harder or easier to catch.</li>
+    <li>The evaluation is the capstone’s own 140-run study, not an external benchmark.</li>
+  </ul>
+</section>
+  </article>
+</div>
+<nav class="next-case" aria-label="Case studies">
+  <div class="container">
+    <div class="pager">
+      <a class="btn" href="agent-tool-call-security.html" aria-label="Back: Securing LLM-agent tool calls">Back</a>
+      <a class="btn btn--primary" href="arabic-hate-speech.html" aria-label="Next: Arabic hate-speech detection">Next</a>
+    </div>
+  </div>
+</nav>
+</main>
+</body>
+</html>
